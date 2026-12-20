@@ -57,7 +57,8 @@ def test_only_private_addresses_outside_known_networks_count():
     assert is_private("100.64.1.1") and not is_private("fe80::1")
 
 
-def test_unknown_network_is_pushed_once_and_clears_when_approved(tmp_path):
+def test_unknown_network_is_pushed_once_and_clears_when_approved(tmp_path, monkeypatch):
+    monkeypatch.setattr("scanner.overview.utcnow", lambda: T0)  # het dashboard toont de laatste 30 dagen
     db = Database(tmp_path / "t.db")
     ha = FakeHA()
     e = Engine(db, Config(notify_services=["notify.test"]), ha)

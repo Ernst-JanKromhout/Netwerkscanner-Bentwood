@@ -64,6 +64,33 @@ def test_threats_are_stored_once_with_one_push(tmp_path):
     assert "Aanvallen (IPS van de gateway) (2)" in report
 
 
+def test_blocked_threat_pushes_once_a_day_per_source(tmp_path):
+    db = Database(tmp_path / "t.db")
+    ha = FakeHA()
+    engine = Engine(db, Config(), ha)
+    n = iter(range(1, 100))
+
+    def threat(src="198.51.100.7", port=123, action="blocked"):
+        i = next(n)
+        return parse_threat({**IPS_EVENT, "_id": str(i), "timestamp": IPS_EVENT["timestamp"] + i,
+                             "src_ip": src, "src_port": port, "inner_alert_action": action})
+
+    assert engine.handle_threats([threat()], T0) == 1
+    assert engine.handle_threats([threat(port=456)], T0 + timedelta(minutes=70)) == 1
+    assert len(ha.pushes) == 1
+    engine.handle_threats([threat(src="45.1.2.3")], T0 + timedelta(hours=2))
+    assert len(ha.pushes) == 2
+    # Niet geblokkeerd komt altijd door, ook als er een geblokkeerde na komt.
+    engine.handle_threats([threat(action="alert"), threat()], T0 + timedelta(hours=3))
+    engine.handle_threats([threat(action="alert")], T0 + timedelta(hours=4))
+    assert len(ha.pushes) == 4
+    assert ha.pushes[2][1].startswith("niet geblokkeerd")
+    # De dag telt vanaf de laatste push, niet vanaf de laatste aanval.
+    engine.handle_threats([threat()], T0 + timedelta(hours=24, minutes=1))
+    assert len(ha.pushes) == 5
+    assert build_report(db, "2000", "2100")[1] == 7
+
+
 def test_failed_login_push_at_most_hourly_per_ip(tmp_path):
     db = Database(tmp_path / "t.db")
     ha = FakeHA()

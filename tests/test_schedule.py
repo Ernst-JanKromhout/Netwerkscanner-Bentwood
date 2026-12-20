@@ -34,3 +34,51 @@ def test_time_zone_from_home_assistant():
     ha = HomeAssistant(token="x")
     ha.session.get = lambda url, timeout: Resp()
     assert ha.time_zone() == "Europe/Amsterdam"
+
+
+def test_time_zone_is_retried_until_home_assistant_answers(monkeypatch):
+    import pytest
+
+    from scanner import __main__ as main
+
+    answers = iter([False, True])
+    monkeypatch.setattr(main, "use_home_assistant_time_zone", lambda: next(answers))
+    monkeypatch.setenv("TZ", "Europe/Amsterdam")
+    clock = {"now": datetime(2026, 12, 19, 12, 0)}
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock["now"]
+
+    class Stop(Exception):
+        pass
+
+    ran = []
+    s = main.Scanner.__new__(main.Scanner)
+    s.cfg = Config.from_dict({})
+    s.time_zone_known = False
+    s.db = type("Db", (), {"set_trusted": lambda self, m: None})()
+    s.worker = type("W", (), {"start": lambda self: None})()
+    s.unifi = None
+    s.use_mqtt = lambda: None
+    run_task = s._run_task
+
+    def record(task, when):
+        if task == "time_zone":
+            ran.append(clock["now"])
+            run_task(task, when)
+
+    s._run_task = record
+
+    def sleep(_):
+        clock["now"] = clock["now"].replace(minute=clock["now"].minute + 1)
+        if clock["now"].minute > 5:
+            raise Stop
+
+    monkeypatch.setattr(main, "datetime", Clock)
+    monkeypatch.setattr(main.time, "sleep", sleep)
+    monkeypatch.setattr(main, "EventListener", lambda *a, **k: type("E", (), {"start": lambda self: None})())
+    with pytest.raises(Stop):
+        s.run()
+    assert s.time_zone_known and len(ran) == 2  # eerst mislukt, dan gelukt, daarna niet meer

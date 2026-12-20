@@ -129,7 +129,8 @@ class ScanWorker:
 
 
 class Scanner:
-    def __init__(self, cfg: Config):
+    def __init__(self, cfg: Config, time_zone_known: bool = True):
+        self.time_zone_known = time_zone_known
         self.cfg = cfg
         self.ha = HomeAssistant()
         self.health = Health()
@@ -295,6 +296,8 @@ class Scanner:
             "nightly": next_daily(now, self.cfg.nightly_scan_time),
             "report": next_daily(now, self.cfg.report_time),
         }
+        if not self.time_zone_known:
+            due["time_zone"] = now + timedelta(minutes=1)
         if self.unifi is None:
             log.warning("Geen UniFi-gegevens ingevuld: alleen pingsweeps")
         while True:
@@ -307,6 +310,11 @@ class Scanner:
                 except Exception:
                     log.exception("Taak %s mislukt", task)
                 due[task] = self._next(task, now)
+            if self.time_zone_known and due.pop("time_zone", None):
+                # De klok is net verzet: de vaste tijdstippen opnieuw bepalen.
+                now = datetime.now()
+                due["nightly"] = next_daily(now, self.cfg.nightly_scan_time)
+                due["report"] = next_daily(now, self.cfg.report_time)
             time.sleep(5)
 
     def _run_task(self, task: str, when: datetime) -> None:
@@ -328,13 +336,17 @@ class Scanner:
             self.nightly(when)
         elif task == "report":
             self.daily_report()
+        elif task == "time_zone":
+            self.time_zone_known = use_home_assistant_time_zone()
+            if self.time_zone_known:
+                log.info("Tijdzone alsnog opgehaald: %s", os.environ["TZ"])
 
     def _next(self, task: str, now: datetime) -> datetime:
         if task == "unifi":
             return now + timedelta(seconds=self.cfg.unifi_interval_seconds)
         if task == "ping":
             return now + timedelta(minutes=self.cfg.ping_interval_minutes)
-        if task == "health":
+        if task in ("health", "time_zone"):
             return now + timedelta(minutes=1)
         if task in ("absent", "sensors", "threats", "networks"):
             return now + timedelta(minutes=5)
@@ -357,12 +369,16 @@ def migrate_to_mqtt(db: Database, ha: HomeAssistant) -> None:
     log.info("Oude REST-sensoren weggehaald, voortaan via MQTT")
 
 
-def use_home_assistant_time_zone() -> None:
-    """De container draait in UTC; neem de tijdzone van HA over voor rapport- en scantijden."""
+def use_home_assistant_time_zone() -> bool:
+    """De container draait in UTC; neem de tijdzone van HA over voor rapport- en scantijden.
+
+    Geeft False als HA nog niet bereikbaar is, bijvoorbeeld als de hele machine net opstart.
+    """
     tz = HomeAssistant().time_zone()
     if tz:
         os.environ["TZ"] = tz
         time.tzset()
+    return bool(tz)
 
 
 def set_up_dashboard(cfg: Config) -> None:
@@ -379,12 +395,12 @@ def set_up_dashboard(cfg: Config) -> None:
 def main() -> None:
     cfg = Config.load()
     logging.basicConfig(level=cfg.log_level.upper(), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    use_home_assistant_time_zone()
+    time_zone_known = use_home_assistant_time_zone()
     log.info("Netwerkscanner %s start, tijdzone %s, subnetten: %s",
              __version__, os.environ.get("TZ", "UTC"), ", ".join(cfg.subnets) or "geen")
     if cfg.create_dashboard:
         set_up_dashboard(cfg)
-    Scanner(cfg).run()
+    Scanner(cfg, time_zone_known).run()
 
 
 if __name__ == "__main__":
