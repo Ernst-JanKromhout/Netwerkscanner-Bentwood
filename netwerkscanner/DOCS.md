@@ -143,7 +143,8 @@ endpoints. Staat er in het logboek *geen enkele manier om IPS-meldingen te lezen
 waarom per manier, bijvoorbeeld omdat het UniFi-account geen leesrechten op het systeemlog heeft.
 Daarnaast ziet de scanner het als iemand met een verkeerd wachtwoord probeert in te loggen op Home Assistant.
 Je krijgt een pushmelding, het blok **Beveiliging** op het dashboard toont de laatste vijf, en het dagrapport
-heeft ze bovenaan. 🛡️ betekent geblokkeerd, 🚨 dat de gateway het alleen zag of dat het een mislukte login was.
+heeft ze bovenaan. Van een geblokkeerde aanval krijg je hooguit één pushmelding per 24 uur per IP-adres, van een
+niet-geblokkeerde altijd. 🛡️ betekent geblokkeerd, 🚨 dat de gateway het alleen zag of dat het een mislukte login was.
 
 ## Instellen
 

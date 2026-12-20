@@ -314,23 +314,45 @@ class Engine:
     # beveiliging
 
     def handle_threats(self, threats: list[Threat], now: datetime | None = None) -> int:
-        """Slaat nieuwe IPS-meldingen op en stuurt één push per ronde. Geeft het aantal nieuwe terug."""
+        """Slaat nieuwe IPS-meldingen op en stuurt hooguit één push per ronde. Geeft het aantal nieuwe terug.
+
+        Geblokkeerde aanvallen geven hooguit één push per 24 uur per bron-IP, niet-geblokkeerde altijd.
+        """
         now = now or utcnow()
         last = int(self.db.get_meta("last_threat_ms") or 0)
         new = sorted((t for t in threats if t.ts_ms > last), key=lambda t: t.ts_ms)
         if not new:
             return 0
         event_id = 0
+        push = []
         for t in new:
-            event_id = self.db.add_event(iso(now), "intrusion", None, t.detail())
+            added = self.db.add_event(iso(now), "intrusion", None, t.detail())
+            if not t.blocked or not self._threat_pushed_recently(t.src, now):
+                push.append(t)
+                event_id = added
         self.db.set_meta("last_threat_ms", str(new[-1].ts_ms))
-        blocked = sum(t.blocked for t in new)
-        latest = new[-1]
-        title = "Aanval op je netwerk" if len(new) == 1 else f"{len(new)} aanvallen op je netwerk"
-        status = "geblokkeerd" if blocked == len(new) else f"{blocked} van {len(new)} geblokkeerd"
+        if not push:
+            return len(new)
+        for t in push:
+            if t.blocked:
+                self.db.set_meta(f"threat_push_{strip_port(t.src)}", iso(now))
+        blocked = sum(t.blocked for t in push)
+        # Is er iets doorgelaten, toon dan dat en niet een latere geblokkeerde poging.
+        latest = next((t for t in reversed(push) if not t.blocked), push[-1])
+        title = "Aanval op je netwerk" if len(push) == 1 else f"{len(push)} aanvallen op je netwerk"
+        if blocked == len(push):
+            status = "geblokkeerd"
+        elif len(push) == 1:
+            status = "niet geblokkeerd"
+        else:
+            status = f"{blocked} van {len(push)} geblokkeerd"
         self._push(event_id, title,
                    f"{status}\nLaatste: {latest.signature}\nVan {self._who(latest.src)} naar {self._who(latest.dst)}")
         return len(new)
+
+    def _threat_pushed_recently(self, src: str, now: datetime) -> bool:
+        previous = self.db.get_meta(f"threat_push_{strip_port(src)}")
+        return previous is not None and datetime.fromisoformat(previous) > now - timedelta(hours=24)
 
     def handle_failed_login(self, host: str, ip: str, now: datetime | None = None) -> None:
         """Mislukte login op HA. Push hooguit één keer per uur per IP, het rapport krijgt ze allemaal."""

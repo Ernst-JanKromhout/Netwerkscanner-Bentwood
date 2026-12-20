@@ -1,5 +1,10 @@
 # Wat is er nieuw
 
+## 0.2.4
+
+- **Minder dubbele aanvalsmeldingen**: van een geblokkeerde aanval krijg je hooguit één pushmelding per 24 uur per IP-adres. Een aanval die niet geblokkeerd is, meldt de scanner altijd meteen. Op het dashboard en in het dagrapport staan ze nog steeds allemaal.
+- **Tijden klopten soms niet**: was Home Assistant nog niet klaar als de scanner startte, dan liepen alle tijden, de nachtscan en het dagrapport in UTC. De scanner vraagt de tijdzone nu elke minuut opnieuw op tot het lukt.
+
 ## 0.2.3
 
 - Hostnaamhint voor reMarkable: `imx8mm-ferrari` is een reMarkable Paper Pro, `reMarkable` een andere reMarkable-tablet.
