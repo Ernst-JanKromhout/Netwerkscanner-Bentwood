@@ -81,6 +81,14 @@ def risk(port: int) -> str:
     return "normaal"
 
 
+def is_dynamic(port: int) -> bool:
+    """Hoge poort zonder bekende dienst, zoals Android en Chromecast die elke keer anders kiezen.
+
+    Hoog risico (HIGH) zit allemaal ver onder 32768, dus zo'n poort valt hier nooit onder.
+    """
+    return port >= 32768 and port not in PORT_INFO and port not in HIGH and port not in WATCH
+
+
 def explain(port: int, service: str | None = None) -> str:
     if port in PORT_INFO:
         return PORT_INFO[port]

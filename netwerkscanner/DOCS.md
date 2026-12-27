@@ -19,7 +19,7 @@ De eerste keer legt de scanner alle aanwezige apparaten vast als beginsituatie, 
 | --- | --- | --- |
 | Nieuw apparaat | Ja (niet voor `trusted_macs`) | Ja |
 | Uitslag van de eerste poortscan van een nieuw apparaat | Ja (niet voor `trusted_macs`) | Ja |
-| Nieuwe open poort op niet-vertrouwd apparaat | Ja | Ja |
+| Nieuwe open poort op niet-vertrouwd apparaat (niet voor onbekende poorten boven 32768, die wisselen bij Android en Chromecast) | Ja | Als aantal |
 | Afgekeurd apparaat weer online | Ja | Ja |
 | Onbekend netwerk (één keer per netwerk) | Ja | Ja |
 | Storing van de scanner zelf (langer dan 30 minuten) en herstel | Ja | Ja |
@@ -51,7 +51,8 @@ ook als korte samenvatting op je telefoon. Het is bewust kort:
    netwerken, storingen, mislukte logins, aanvallen die níet geblokkeerd zijn en geopende poorten met hoog risico.
 3. Eén regel met de geblokkeerde aanvallen, samengevoegd per bron.
 4. Eén regel met de routine als aantallen (naamwissels, poortwijzigingen, komen en gaan, IP-wissels). Een naam
-   die heen en weer gaat en weer op de oude uitkomt, telt niet mee.
+   die heen en weer gaat en weer op de oude uitkomt, telt niet mee. Een nieuwe hostnaam geldt pas als hij 10 minuten
+   blijft.
 
 Alle losse wijzigingen staan op het dashboard.
 

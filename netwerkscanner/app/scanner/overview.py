@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from .db import Database, iso, label, utcnow
 from .health import Health
 from .homeassistant import HomeAssistant
-from .ports import explain, risk
+from .ports import explain, is_dynamic, risk
 from .report import SECTIONS, _line
 from .review import NAME_SELECT, NOTHING_PENDING, SELECT_ENTITY, option_label
 
@@ -130,7 +130,12 @@ def _status(device) -> str:
 
 def recent_changes(db: Database, limit: int = 25) -> list[dict]:
     result = []
-    for e in db.recent_events(limit):
+    for e in db.recent_events(limit * 4):
+        if len(result) == limit:
+            break
+        if e["type"] in ("port_opened", "port_closed", "service_changed") \
+                and is_dynamic(json.loads(e["detail"]).get("port", 0)):
+            continue  # wisselende hoge poorten staan in de poortlijst, niet tussen de wijzigingen
         result.append({
             "tijd": _local(e["ts"]),
             "soort": TYPE_LABELS.get(e["type"], e["type"]),

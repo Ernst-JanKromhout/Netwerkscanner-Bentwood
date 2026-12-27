@@ -202,3 +202,36 @@ def test_first_scan_of_known_or_trusted_device_stays_quiet(setup):
     for mac, ip in (("00:11:32:00:00:01", "192.168.1.10"), ("00:11:32:00:00:99", "192.168.1.20")):
         engine.handle_scan(mac, ip, "top", Host(ip, True, ports={(22, "tcp"): {"service": "ssh"}}), 5, T0)
     assert ha.pushes == []
+
+
+def _names(db):
+    return [(e["detail"]) for e in db.recent_events(50) if e["type"] == "hostname_changed"]
+
+
+def test_name_that_flips_back_is_no_change(setup):
+    db, engine, _, _ = setup
+    nas = "00:11:32:00:00:01"
+    engine.handle_sightings([Sighting(nas, "192.168.1.10", "Cloud-Key-Gen2")], "unifi", T0)
+    engine.handle_sightings([Sighting(nas, "192.168.1.10", "nas")], "unifi", T0 + timedelta(minutes=1))
+    assert db.device(nas)["hostname"] == "nas"
+    assert _names(db) == []
+
+
+def test_name_that_stays_is_a_change(setup):
+    db, engine, _, _ = setup
+    nas = "00:11:32:00:00:01"
+    for minutes in (0, 5, 11):
+        engine.handle_sightings([Sighting(nas, "192.168.1.10", "opslag")], "unifi", T0 + timedelta(minutes=minutes))
+    assert db.device(nas)["hostname"] == "opslag"
+    assert len(_names(db)) == 1
+
+
+def test_dynamic_port_does_not_push_but_risky_port_does(setup):
+    db, engine, ha, _ = setup
+    nas = "00:11:32:00:00:01"
+    engine.handle_scan(nas, "192.168.1.10", "top", Host("192.168.1.10", True, ports={}), 5, T0)
+    engine.handle_scan(nas, "192.168.1.10", "top",
+                       Host("192.168.1.10", True, ports={(44971, "tcp"): {}, (23, "tcp"): {"service": "telnet"}}), 5, T0)
+    assert [t for t, _, _ in ha.pushes] == ["Nieuwe open poort"]
+    assert "23/tcp" in ha.pushes[0][1]
+    assert {e["type"] for e in db.recent_events(10)} >= {"port_opened"}

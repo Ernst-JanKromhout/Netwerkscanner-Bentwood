@@ -114,3 +114,15 @@ def test_publish_keeps_every_sensor_under_16kb(tmp_path):
     assert sum(state for state, _ in parts) == 250
     assert parts[0][1]["apparaten"][0]["poorten"][:2] == [8000, 8001]
     assert "apparaten" not in ha.sensors["sensor.netwerkscanner_apparaten"][1]
+
+
+def test_recent_changes_skip_dynamic_ports(tmp_path):
+    db = Database(tmp_path / "t.db")
+    db.add_event("2026-12-27T03:48:00+00:00", "port_opened", "aa", {"ip": "1", "port": 35937, "proto": "tcp"})
+    db.add_event("2026-12-27T03:49:00+00:00", "port_opened", "aa", {"ip": "1", "port": 8009, "proto": "tcp"})
+    assert [c["tekst"].split(": ")[-1] for c in recent_changes(db)] == ["8009/tcp"]
+
+
+def test_dynamic_ports():
+    from scanner.ports import is_dynamic
+    assert is_dynamic(44971) and not is_dynamic(49160) and not is_dynamic(8009) and not is_dynamic(23)
