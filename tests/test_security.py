@@ -61,7 +61,8 @@ def test_threats_are_stored_once_with_one_push(tmp_path):
     assert title == "2 aanvallen op je netwerk" and "1 van 2 geblokkeerd" in message
     assert "nas (192.168.1.250:5001)" in message
     report, count = build_report(db, "2000", "2100")
-    assert "Aanvallen (IPS van de gateway) (2)" in report
+    assert "Aanval niet geblokkeerd (1)" in report
+    assert "Afgeweerd (1 aanvallen, alle geblokkeerd)" in report
 
 
 def test_blocked_threat_pushes_once_a_day_per_source(tmp_path):

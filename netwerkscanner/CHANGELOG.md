@@ -1,5 +1,12 @@
 # Wat is er nieuw
 
+## 0.2.5
+
+- **Kort dagrapport**: bovenaan staat of er iets is om naar te kijken (✅ of ⚠️). Daaronder alleen wat aandacht vraagt, zoals nieuwe apparaten, afgekeurde apparaten online, aanvallen die niet geblokkeerd zijn en poorten met hoog risico. Geblokkeerde aanvallen worden één regel per bron, de routine (naamwissels, poorten, komen en gaan) één regel met aantallen. Alles staat nog op het dashboard.
+- **Pushmelding van het dagrapport** is nu de kopregel plus de titels van wat aandacht vraagt.
+- **Aanvallen leesbaar**: geen Engelse tekst met bron en doel dubbel meer, maar `van 142.251.154.4 op iPhone (geblokkeerd)`, ook op het dashboard.
+- Een naam die heen en weer gaat (bijvoorbeeld `unifi` en `Cloud-Key-Gen2`) telt in het dagrapport niet als wijziging.
+
 ## 0.2.4
 
 - **Minder dubbele aanvalsmeldingen**: van een geblokkeerde aanval krijg je hooguit één pushmelding per 24 uur per IP-adres. Een aanval die niet geblokkeerd is, meldt de scanner altijd meteen. Op het dashboard en in het dagrapport staan ze nog steeds allemaal.

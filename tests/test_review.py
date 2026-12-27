@@ -88,8 +88,7 @@ def test_report_warns_about_rejected_device_online(tmp_path):
     db, engine, _ = setup(tmp_path)
     engine.review("reject", CAM, T0)
     text, _ = build_report(db, "2000", "3000")
-    assert text.startswith("Let op: afgekeurde apparaten nog online (1)")
-    assert "Afgekeurd (1)" in text
+    assert text.startswith("⚠️ 2 punten om naar te kijken.\n\nLet op: afgekeurde apparaten nog online (1)")
 
 
 def test_publish_fills_select_with_pending(tmp_path):

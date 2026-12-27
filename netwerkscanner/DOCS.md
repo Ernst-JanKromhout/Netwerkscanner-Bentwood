@@ -23,7 +23,7 @@ De eerste keer legt de scanner alle aanwezige apparaten vast als beginsituatie, 
 | Afgekeurd apparaat weer online | Ja | Ja |
 | Onbekend netwerk (één keer per netwerk) | Ja | Ja |
 | Storing van de scanner zelf (langer dan 30 minuten) en herstel | Ja | Ja |
-| Al het andere | Nee | Ja |
+| Al het andere | Nee | Als aantal |
 
 ### Wat is dit apparaat?
 
@@ -44,7 +44,16 @@ gevaarlijkste bovenaan. Reageert het apparaat niet, dan hoor je dat ook, en de e
 nachtscan.
 
 Het dagrapport komt op `report_time` als melding in Home Assistant, en met `report_to_notify`
-ook als korte samenvatting op je telefoon.
+ook als korte samenvatting op je telefoon. Het is bewust kort:
+
+1. Eén kopregel: **✅ Niets dat aandacht vraagt** of **⚠️ 2 punten om naar te kijken**.
+2. Alleen wat aandacht vraagt, met details: afgekeurde apparaten die online zijn, nieuwe apparaten, onbekende
+   netwerken, storingen, mislukte logins, aanvallen die níet geblokkeerd zijn en geopende poorten met hoog risico.
+3. Eén regel met de geblokkeerde aanvallen, samengevoegd per bron.
+4. Eén regel met de routine als aantallen (naamwissels, poortwijzigingen, komen en gaan, IP-wissels). Een naam
+   die heen en weer gaat en weer op de oude uitkomt, telt niet mee.
+
+Alle losse wijzigingen staan op het dashboard.
 
 Sensoren:
 
@@ -121,7 +130,7 @@ De add-on maakt de keuzelijst, de scripts en het dashboard bij de start zelf aan
 Kies op het dashboard onder **Naam geven** een apparaat, typ een naam en druk op **Naam opslaan**.
 Die naam gaat voor alles: de naam uit UniFi, de hostnaam en de fabrikant. Hij blijft staan als het apparaat
 later een ander IP of een andere hostnaam krijgt. Sla je een lege naam op, dan komt de oude naam terug.
-In het dagrapport staat de wijziging onder *Zelf hernoemd*.
+Op het dashboard staat de wijziging onder *Zelf hernoemd*.
 
 ## Nu scannen
 
@@ -143,7 +152,7 @@ endpoints. Staat er in het logboek *geen enkele manier om IPS-meldingen te lezen
 waarom per manier, bijvoorbeeld omdat het UniFi-account geen leesrechten op het systeemlog heeft.
 Daarnaast ziet de scanner het als iemand met een verkeerd wachtwoord probeert in te loggen op Home Assistant.
 Je krijgt een pushmelding, het blok **Beveiliging** op het dashboard toont de laatste vijf, en het dagrapport
-heeft ze bovenaan. Van een geblokkeerde aanval krijg je hooguit één pushmelding per 24 uur per IP-adres, van een
+noemt ze: een niet-geblokkeerde aanval bovenaan, geblokkeerde samengevat in één regel per bron. Van een geblokkeerde aanval krijg je hooguit één pushmelding per 24 uur per IP-adres, van een
 niet-geblokkeerde altijd. 🛡️ betekent geblokkeerd, 🚨 dat de gateway het alleen zag of dat het een mislukte login was.
 
 ## Instellen

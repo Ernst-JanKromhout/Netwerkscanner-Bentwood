@@ -113,13 +113,14 @@ def test_report_groups_events(setup):
     engine.handle_sightings([Sighting("da:a1:19:00:00:05", "192.168.30.40", "camera")], "unifi", T0)
     text, count = build_report(db, "2000", "3000")
     assert count == 2
+    assert text.startswith("⚠️ 1 punt om naar te kijken.")
     assert "Nieuwe apparaten (1)" in text and "camera" in text
-    assert "Start van de scanner (1)" in text
+    assert "Verder: 1 overig." in text  # de start van de scanner staat alleen op het dashboard
 
 
 def test_empty_report(tmp_path):
     text, count = build_report(Database(tmp_path / "leeg.db"), "2000", "3000")
-    assert (text, count) == ("Geen wijzigingen.", 0)
+    assert (text, count) == ("✅ Niets dat aandacht vraagt.", 0)
 
 
 def test_dns_name_does_not_flap_against_unifi(setup):
