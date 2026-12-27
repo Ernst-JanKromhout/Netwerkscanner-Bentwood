@@ -16,9 +16,11 @@ from .health import SOURCES, Transition
 from .networks import KnownNetwork, find_known, strip_port, unknown_network
 from .homeassistant import HomeAssistant
 from .nmap import Host
-from .ports import RISK_LABELS, explain, risk
+from .ports import RISK_LABELS, explain, is_dynamic, risk
 from .security import Threat
 from .vendor import HIDDEN, describe_vendor, identify
+
+NAME_SETTLE = timedelta(minutes=10)
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +48,8 @@ class Engine:
         self.cfg = cfg
         self.ha = ha
         self.request_scan = request_scan or (lambda mac, ip, kind: None)
+        # Nieuwe hostnaam die nog niet lang genoeg gezien is: mac -> (naam, sinds wanneer).
+        self._pending_names: dict[str, tuple[str, datetime]] = {}
 
     # waarnemingen
 
@@ -105,6 +109,12 @@ class Engine:
             found = identify(s.mac).vendor  # vult apparaten van voor deze versie alsnog aan
             if found:
                 fields["vendor"] = found
+        if hostname and existing["hostname"] and hostname != existing["hostname"] \
+                and not self._name_settled(s.mac, hostname, ts):
+            hostname = existing["hostname"]
+            fields.pop("hostname", None)
+        elif hostname == existing["hostname"]:
+            self._pending_names.pop(s.mac, None)
         changes: list[Change] = diff_identity(existing["ip"], existing["hostname"], s.ip, hostname)
         came_back = not existing["present"]
         for change in changes:
@@ -120,6 +130,22 @@ class Engine:
                        f"{describe(self.db.device(s.mac))}\nJe had dit apparaat afgekeurd. Blokkeer het in UniFi "
                        "als het niet op je netwerk hoort.", review_hint=False)
         return False
+
+    def _name_settled(self, mac: str, name: str, ts: str) -> bool:
+        """Een nieuwe hostnaam telt pas als hij `NAME_SETTLE` lang blijft.
+
+        Zo wordt een naam die even wisselt en terugspringt (de Cloud Key meldt zich soms een minuut als
+        'Cloud-Key-Gen2' en dan weer als 'unifi') geen naamwissel.
+        """
+        now = datetime.fromisoformat(ts)
+        pending = self._pending_names.get(mac)
+        if pending is None or pending[0] != name:
+            self._pending_names[mac] = (name, now)
+            return False
+        if now - pending[1] < NAME_SETTLE:
+            return False
+        del self._pending_names[mac]
+        return True
 
     def mark_seen_by_ip(self, ip: str, source: str, now: datetime | None = None) -> bool:
         """Voor hosts zonder MAC (ander subnet): koppel via het laatst bekende IP."""
@@ -161,6 +187,9 @@ class Engine:
 
         for change in diff_ports(previous, host.ports):
             event_id = self.db.add_event(ts, change.type, mac, {"ip": ip, **change.detail})
+            # Een hoge, onbekende poort wisselt bij bijvoorbeeld Chromecast en Android elke nacht: geen melding.
+            if is_dynamic(change.detail["port"]):
+                continue
             if change.type == "port_opened" and device is not None and not device["trusted"]:
                 d = change.detail
                 service = " ".join(v for v in (d["service"], d["version"]) if v) or "onbekende dienst"

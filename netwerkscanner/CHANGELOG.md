@@ -1,5 +1,12 @@
 # Wat is er nieuw
 
+## 0.2.6
+
+Minder ruis.
+
+- **Naam die even wisselt telt niet**: een nieuwe hostnaam geldt pas als hij 10 minuten blijft. De Cloud Key die zich soms een minuut `Cloud-Key-Gen2` noemt en dan weer `unifi`, geeft geen naamwissels meer.
+- **Wisselende hoge poorten**: Android en Chromecast openen elke keer andere poorten boven 32768. Daarvan krijg je geen pushmelding meer en ze staan niet meer bij *Laatste wijzigingen* op het dashboard. Ze staan wel in de poortlijst en tellen mee in het dagrapport. Een poort met hoog risico meldt de scanner altijd, ook op dat toestel.
+
 ## 0.2.5
 
 - **Kort dagrapport**: bovenaan staat of er iets is om naar te kijken (✅ of ⚠️). Daaronder alleen wat aandacht vraagt, zoals nieuwe apparaten, afgekeurde apparaten online, aanvallen die niet geblokkeerd zijn en poorten met hoog risico. Geblokkeerde aanvallen worden één regel per bron, de routine (naamwissels, poorten, komen en gaan) één regel met aantallen. Alles staat nog op het dashboard.
